@@ -73,20 +73,12 @@
   <div class="thesis">
     <strong>Main idea:</strong> Greek hero myths are stories of ordering the world. Perseus, Herakles and Theseus
     each meet a monstrous force of disorder and, by killing or overcoming it, make the world safe to live in.
-    Drag the slider to move each scene from chaos to order.
+   
   </div>
 </header>
 <div class="meander"></div>
 
 <main>
-  <div class="controls">
-    <span class="end">Chaos</span>
-    <input id="order" type="range" min="0" max="100" value="0" aria-label="Chaos to order">
-    <span class="end">Order</span>
-    <button id="play">▶ Play all</button>
-    <button id="reset">Reset</button>
-  </div>
-
   <section class="panels" id="panels"></section>
 </main>
 
@@ -122,24 +114,7 @@ function vaseGround(ctx){
   }
 }
 
-/* Placeholder: dots jitter wildly at order=0 and settle into a neat grid at order=1 */
-const dots = {};
-function placeholder(ctx, t, order, id){
-  vaseGround(ctx);
-  if(!dots[id]){
-    dots[id] = Array.from({length:40}, (_, i) => ({
-      gx: 90 + (i % 8) * 60, gy: 80 + Math.floor(i / 8) * 50,
-      ph: Math.random()*6.28, rx: Math.random()*W, ry: 30 + Math.random()*(H-100)
-    }));
-  }
-  ctx.fillStyle = C.black;
-  for(const d of dots[id]){
-    const jx = d.rx + Math.sin(t*2 + d.ph)*30, jy = d.ry + Math.cos(t*2.3 + d.ph)*20;
-    const x = jx + (d.gx - jx)*order, y = jy + (d.gy - jy)*order;
-    ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
-  }
-}
-heroes.forEach(h => h.draw = (ctx,t,o) => placeholder(ctx,t,o,h.id));
+heroes.forEach(h => h.draw = (ctx) => vaseGround(ctx));
 
 /* ---------- Build panels ---------- */
 const panelsEl = document.getElementById('panels');
@@ -153,21 +128,8 @@ heroes.forEach(h => {
   h.ctx = el.querySelector('canvas').getContext('2d');
 });
 
-/* ---------- Controls & loop ---------- */
-const slider = document.getElementById('order');
-let order = 0, playing = false;
-slider.addEventListener('input', () => { order = slider.value/100; playing = false; });
-document.getElementById('play').onclick = () => { playing = true; if(order>=1){order=0;} };
-document.getElementById('reset').onclick = () => { playing = false; order = 0; slider.value = 0; };
-
-let last = performance.now();
-function frame(now){
-  const dt = (now-last)/1000; last = now;
-  if(playing){ order = Math.min(1, order + dt/12); slider.value = order*100; if(order>=1) playing=false; }
-  heroes.forEach(h => h.draw(h.ctx, now/1000, order));
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
+/* Blank frames for now; later stages animate each scene */
+heroes.forEach(h => h.draw(h.ctx, 0, 0));
 </script>
 </body>
 </html>
