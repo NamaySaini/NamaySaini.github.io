@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Chaos to Order: A Hero's Journey</title>
+<style>
+  :root{
+    --clay:#c4642b;      /* terracotta ground of the vase */
+    --clay-light:#d98348;
+    --clay-dark:#8f4119;
+    --black:#1b1210;     /* black-figure slip */
+    --cream:#f0dfbf;
+    --purple:#7a2a2e;    /* added red/purple detail */
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--black); color:var(--cream);
+    font-family:Georgia,"Times New Roman",serif; line-height:1.6;
+  }
+  .meander{
+    height:28px; width:100%;
+    background-color:var(--clay);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><path d='M2 26V2h24v20H10V10h8' fill='none' stroke='%231b1210' stroke-width='3' stroke-linejoin='miter'/></svg>");
+    background-size:28px 28px; border-top:4px solid var(--black); border-bottom:4px solid var(--black);
+  }
+  header{
+    text-align:center; padding:3rem 1.25rem 2rem;
+    background:linear-gradient(var(--clay),var(--clay-dark));
+    color:var(--black);
+  }
+  header .kicker{letter-spacing:.3em; text-transform:uppercase; font-size:.8rem; margin:0 0 .5rem}
+  h1{font-size:clamp(2rem,6vw,3.8rem); margin:.1em 0; letter-spacing:.04em; text-transform:uppercase}
+  header .sub{font-style:italic; font-size:1.15rem; margin:0}
+  .thesis{
+    max-width:46rem; margin:2rem auto 0; padding:1.1rem 1.4rem;
+    background:var(--cream); color:var(--black); border:4px solid var(--black);
+    box-shadow:6px 6px 0 var(--black); text-align:left;
+  }
+  .thesis strong{color:var(--purple)}
+  main{max-width:1280px; margin:0 auto; padding:2rem 1rem 3rem}
+  .controls{
+    display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:center;
+    margin-bottom:1.5rem; padding:1rem; border:3px solid var(--clay); background:#261a16;
+  }
+  .controls label{font-size:.95rem}
+  .controls input[type=range]{width:min(360px,70vw); accent-color:var(--clay-light)}
+  .controls .end{font-variant:small-caps; letter-spacing:.1em; color:var(--clay-light)}
+  button{
+    font:inherit; background:var(--clay); color:var(--black); border:3px solid var(--black);
+    padding:.35rem 1rem; cursor:pointer; box-shadow:3px 3px 0 var(--clay-dark);
+  }
+  button:hover{background:var(--clay-light)}
+  .panels{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:1.5rem}
+  .panel{border:4px solid var(--clay); background:var(--clay); display:flex; flex-direction:column}
+  .panel h2{
+    margin:0; padding:.6rem .8rem; background:var(--black); color:var(--cream);
+    font-size:1.05rem; letter-spacing:.08em; text-transform:uppercase; text-align:center;
+    border-bottom:4px solid var(--clay);
+  }
+  .panel h2 small{display:block; font-size:.75rem; letter-spacing:.05em; color:var(--clay-light); text-transform:none; font-style:italic}
+  canvas{width:100%; height:auto; display:block; background:var(--clay-light)}
+  .caption{padding:.8rem 1rem; background:var(--cream); color:var(--black); font-size:.95rem; min-height:5rem}
+  footer{text-align:center; padding:1.5rem; color:var(--clay-light); font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="meander"></div>
+<header>
+  <p class="kicker">C C 303 · Introduction to Classical Mythology · Final Project</p>
+  <h1>From Chaos to Order</h1>
+  <p class="sub">A Hero's Journey, in the style of an Athenian black-figure vase</p>
+  <div class="thesis">
+    <strong>Main idea:</strong> Greek hero myths are stories of ordering the world. Perseus, Herakles and Theseus
+    each meet a monstrous force of disorder and, by killing or overcoming it, make the world safe to live in.
+    Drag the slider to move each scene from chaos to order.
+  </div>
+</header>
+<div class="meander"></div>
+
+<main>
+  <div class="controls">
+    <span class="end">Chaos</span>
+    <input id="order" type="range" min="0" max="100" value="0" aria-label="Chaos to order">
+    <span class="end">Order</span>
+    <button id="play">▶ Play all</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <section class="panels" id="panels"></section>
+</main>
+
+<div class="meander"></div>
+<footer>Stage 1 of 6 · foundation. Scenes, captions and sources are added in later stages.</footer>
+
+<script>
+/* ---------- Shared palette & engine ---------- */
+const C = {clay:'#c4642b', clayLight:'#d98348', clayDark:'#8f4119', black:'#1b1210', cream:'#f0dfbf', purple:'#7a2a2e'};
+const W = 600, H = 420;
+
+/* Each hero is a scene: {id, title, subtitle, caption, draw(ctx, t, order)}.
+   t = seconds, order = 0 (chaos) .. 1 (order). Later stages replace the placeholder draw(). */
+const heroes = [
+  {id:'perseus',  title:'Perseus & Medusa',            subtitle:'The Gorgon',
+   caption:'Scene arrives in Stage 2.'},
+  {id:'herakles', title:'Herakles & the Nemean Lion',  subtitle:'The First Labor',
+   caption:'Scene arrives in Stage 3.'},
+  {id:'theseus',  title:'Theseus & the Minotaur',      subtitle:'The Labyrinth',
+   caption:'Scene arrives in Stage 4.'}
+];
+
+/* Vase-style helpers */
+function vaseGround(ctx){
+  ctx.fillStyle = C.clayLight; ctx.fillRect(0,0,W,H);
+  // bands top and bottom, like the register lines on a vase
+  ctx.fillStyle = C.black; ctx.fillRect(0,0,W,14); ctx.fillRect(0,H-14,W,14);
+  ctx.fillStyle = C.purple; ctx.fillRect(0,14,W,4); ctx.fillRect(0,H-18,W,4);
+  // meander strip along the bottom
+  ctx.strokeStyle = C.black; ctx.lineWidth = 3;
+  for(let x=8; x<W-16; x+=24){
+    ctx.beginPath(); ctx.moveTo(x,H-24); ctx.lineTo(x,H-44); ctx.lineTo(x+16,H-44); ctx.lineTo(x+16,H-30); ctx.lineTo(x+8,H-30); ctx.stroke();
+  }
+}
+
+/* Placeholder: dots jitter wildly at order=0 and settle into a neat grid at order=1 */
+const dots = {};
+function placeholder(ctx, t, order, id){
+  vaseGround(ctx);
+  if(!dots[id]){
+    dots[id] = Array.from({length:40}, (_, i) => ({
+      gx: 90 + (i % 8) * 60, gy: 80 + Math.floor(i / 8) * 50,
+      ph: Math.random()*6.28, rx: Math.random()*W, ry: 30 + Math.random()*(H-100)
+    }));
+  }
+  ctx.fillStyle = C.black;
+  for(const d of dots[id]){
+    const jx = d.rx + Math.sin(t*2 + d.ph)*30, jy = d.ry + Math.cos(t*2.3 + d.ph)*20;
+    const x = jx + (d.gx - jx)*order, y = jy + (d.gy - jy)*order;
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
+  }
+}
+heroes.forEach(h => h.draw = (ctx,t,o) => placeholder(ctx,t,o,h.id));
+
+/* ---------- Build panels ---------- */
+const panelsEl = document.getElementById('panels');
+heroes.forEach(h => {
+  const el = document.createElement('article');
+  el.className = 'panel';
+  el.innerHTML = `<h2>${h.title}<small>${h.subtitle}</small></h2>
+    <canvas id="c-${h.id}" width="${W}" height="${H}"></canvas>
+    <div class="caption" id="cap-${h.id}">${h.caption}</div>`;
+  panelsEl.appendChild(el);
+  h.ctx = el.querySelector('canvas').getContext('2d');
+});
+
+/* ---------- Controls & loop ---------- */
+const slider = document.getElementById('order');
+let order = 0, playing = false;
+slider.addEventListener('input', () => { order = slider.value/100; playing = false; });
+document.getElementById('play').onclick = () => { playing = true; if(order>=1){order=0;} };
+document.getElementById('reset').onclick = () => { playing = false; order = 0; slider.value = 0; };
+
+let last = performance.now();
+function frame(now){
+  const dt = (now-last)/1000; last = now;
+  if(playing){ order = Math.min(1, order + dt/12); slider.value = order*100; if(order>=1) playing=false; }
+  heroes.forEach(h => h.draw(h.ctx, now/1000, order));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
